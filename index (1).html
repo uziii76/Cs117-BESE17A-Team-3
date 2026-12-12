@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUSTPanda – Delivery Check Demo</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#667085;--line:#e3e6ec;--brand:#e5195f;--ok:#0f8a4b;--okbg:#e6f6ed;--bad:#c0392b;--badbg:#fdecea;--warn:#8a5a00;--warnbg:#fff4d6}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--brand);color:#fff;padding:18px 16px}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;opacity:.92;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr 1fr}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{margin:0 0 12px;font-size:16px}
+.full{grid-column:1/-1}
+label{display:block;font-size:12px;font-weight:600;color:var(--mute);margin:10px 0 4px}
+select,input,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600}
+.primary{background:var(--brand);color:#fff;width:100%;margin-top:14px}
+.primary:disabled{background:#c9ccd3;cursor:not-allowed}
+.ghost{background:#eef0f4;color:var(--ink);font-size:12px;padding:6px 10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.banner{border-radius:10px;padding:12px 14px;font-weight:600;margin-bottom:10px}
+.banner.ok{background:var(--okbg);color:var(--ok)}
+.banner.bad{background:var(--badbg);color:var(--bad)}
+.banner.idle{background:#eef0f4;color:var(--mute);font-weight:500}
+.banner small{display:block;font-weight:400;margin-top:2px}
+.partner{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.partner:first-of-type{border-top:0}
+.why{font-size:12px;color:var(--mute)}
+.fail{color:var(--bad)}
+.bill{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:14px;margin-top:8px}
+.bill b{font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:700;background:#eef0f4}
+.pill.DELIVERED{background:var(--okbg);color:var(--ok)}
+.pill.AWAITING_OUTLET,.pill.PREPARING,.pill.OUT_FOR_DELIVERY{background:var(--warnbg);color:var(--warn)}
+.pill.PENDING_DELIVERY_MATCH,.pill.CANCELLED{background:var(--badbg);color:var(--bad)}
+tr.new td{background:#fff8fb}
+footer{max-width:980px;margin:0 auto;padding:0 16px 24px;color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>NUSTPanda – Working Feature Demo</h1>
+  <p>Feature 2 &amp; 3: Delivery availability check + route-based matching. Order only reaches the outlet if delivery is possible.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Place an order</h2>
+    <div class="chips">
+      <button class="ghost" data-demo="1">Demo: match found</button>
+      <button class="ghost" data-demo="2">Demo: no delivery</button>
+      <button class="ghost" data-demo="3">Demo: unverified partner</button>
+    </div>
+    <label for="cust">Customer</label><select id="cust"></select>
+    <div class="row">
+      <div><label for="outlet">Outlet</label><select id="outlet"></select></div>
+      <div><label for="item">Menu item</label><select id="item"></select></div>
+    </div>
+    <div class="row">
+      <div><label for="qty">Quantity</label><input id="qty" type="number" min="1" max="10" value="1"></div>
+      <div><label for="time">Order time</label><input id="time" type="time" value="13:00"></div>
+    </div>
+    <label for="dest">Delivery location</label><select id="dest"></select>
+    <label for="notes">Delivery notes (optional)</label><input id="notes" placeholder="Room number, landmark...">
+    <div class="row">
+      <div><label for="pay">Payment</label><select id="pay"><option value="ONLINE">Online</option><option value="COD">Cash on Delivery</option></select></div>
+      <div><label>Delivery fee</label><input value="Rs. 50" disabled></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Availability check (live)</h2>
+    <div id="banner" class="banner idle">Fill in the order to check delivery.</div>
+    <div id="partners"></div>
+    <div class="bill" id="bill"></div>
+    <button id="place" class="primary" disabled>Send order to outlet</button>
+  </section>
+
+  <section class="card full">
+    <h2>3. Orders (sample data + your new orders)</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>Customer</th><th>Item</th><th>Qty</th><th>To</th><th>Courier</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
+      <tbody id="orders"></tbody>
+    </table></div>
+    <p style="margin:10px 0 0"><button class="ghost" id="reset">Reset my new orders</button></p>
+  </section>
+</main>
+<footer>
+  Data comes from the NUSTPanda Google Sheet tabs (USERS, OUTLET_MENU, ORDERS). New orders are saved in this browser (localStorage), not in the Sheet.
+  Matching rules: partner role + verified + active, route_from = outlet location, route_to = delivery location, order time within the partner's available window, and customer ≠ partner.
+</footer>
+
+<script>
+const DATA = {"users": [{"id": 1, "name": "Zoya Mahmood", "dept": "SEECS", "role": "CUSTOMER", "verified": false, "from_": null, "to": null, "availFrom": null, "availUntil": null, "active": true}, {"id": 2, "name": "Rayyan Siddiqui", "dept": "SMME", "role": "CUSTOMER", "verified": false, "from_": null, "to": null, "availFrom": null, "availUntil": null, "active": true}, {"id": 3, "name": "Maha Farooq", "dept": "NBS", "role": "CUSTOMER", "verified": false, "from_": null, "to": null, "availFrom": null, "availUntil": null, "active": true}, {"id": 4, "name": "Tariq Nadeem", "dept": "SEECS", "role": "CUSTOMER", "verified": false, "from_": null, "to": null, "availFrom": null, "availUntil": null, "active": true}, {"id": 5, "name": "Areeba Kamran", "dept": "SEECS", "role": "CUSTOMER", "verified": false, "from_": null, "to": null, "availFrom": null, "availUntil": null, "active": true}, {"id": 6, "name": "Danish Qureshi", "dept": "SMME", "role": "CUSTOMER", "verified": false, "from_": null, "to": null, "availFrom": null, "availUntil": null, "active": true}, {"id": 7, "name": "Khadija Sohail", "dept": "S3H", "role": "CUSTOMER", "verified": false, "from_": null, "to": null, "availFrom": null, "availUntil": null, "active": true}, {"id": 8, "name": "Salman Haider", "dept": "SEECS", "role": "CUSTOMER", "verified": false, "from_": null, "to": null, "availFrom": null, "availUntil": null, "active": true}, {"id": 9, "name": "Noor-ul-Huda", "dept": "SEECS", "role": "DELIVERY_PARTNER", "verified": true, "from_": "Central Cafeteria", "to": "Razi Hostel", "availFrom": "12:00", "availUntil": "21:30", "active": true}, {"id": 10, "name": "Waqas Munir", "dept": "SMME", "role": "DELIVERY_PARTNER", "verified": true, "from_": "SEECS", "to": "Rumi Hostel", "availFrom": "11:30", "availUntil": "20:00", "active": true}, {"id": 11, "name": "Eman Shakeel", "dept": "SEECS", "role": "DELIVERY_PARTNER", "verified": true, "from_": "Central Cafeteria", "to": "SEECS", "availFrom": "09:00", "availUntil": "18:30", "active": true}, {"id": 12, "name": "Haris Baig", "dept": "NBS", "role": "DELIVERY_PARTNER", "verified": true, "from_": "SMME", "to": "Central Library", "availFrom": "10:00", "availUntil": "21:00", "active": true}, {"id": 13, "name": "Muneeb Ur Rehman", "dept": "SEECS", "role": "DELIVERY_PARTNER", "verified": true, "from_": "NBS", "to": "Razi Hostel", "availFrom": "12:30", "availUntil": "20:30", "active": true}, {"id": 14, "name": "Sana Mir", "dept": "S3H", "role": "DELIVERY_PARTNER", "verified": false, "from_": "Central Cafeteria", "to": "Rumi Hostel", "availFrom": "13:00", "availUntil": "17:00", "active": true}], "menu": [{"id": 1, "outletId": 1, "outlet": "C4 Cafeteria", "loc": "Central Cafeteria", "open": "08:00", "close": "22:00", "isOpen": true, "item": "Chicken Biryani", "desc": "Steamed basmati rice with spiced chicken and raita", "cat": "Rice", "price": 360, "avail": true}, {"id": 2, "outletId": 1, "outlet": "C4 Cafeteria", "loc": "Central Cafeteria", "open": "08:00", "close": "22:00", "isOpen": true, "item": "Chicken Paratha Roll", "desc": "Crisp flaky paratha with malai chicken and chutney", "cat": "Fast Food", "price": 240, "avail": true}, {"id": 3, "outletId": 1, "outlet": "C4 Cafeteria", "loc": "Central Cafeteria", "open": "08:00", "close": "22:00", "isOpen": true, "item": "Doodh Patti Chai", "desc": "Slow-simmered milk tea with cardamom", "cat": "Beverages", "price": 90, "avail": true}, {"id": 4, "outletId": 2, "outlet": "SEECS Juice & Shakes", "loc": "SEECS", "open": "09:00", "close": "18:30", "isOpen": true, "item": "Fresh Mango Shake", "desc": "Blended seasonal mango with chilled milk", "cat": "Beverages", "price": 210, "avail": true}, {"id": 5, "outletId": 2, "outlet": "SEECS Juice & Shakes", "loc": "SEECS", "open": "09:00", "close": "18:30", "isOpen": true, "item": "Kinnow Fresh Juice", "desc": "Freshly pressed local citrus juice", "cat": "Beverages", "price": 180, "avail": true}, {"id": 6, "outletId": 2, "outlet": "SEECS Juice & Shakes", "loc": "SEECS", "open": "09:00", "close": "18:30", "isOpen": true, "item": "Kala Chana & Fruit Chaat", "desc": "Tangy chaat with apple, guava, and chickpeas", "cat": "Snacks", "price": 160, "avail": true}, {"id": 7, "outletId": 3, "outlet": "SMME Grill & Burger", "loc": "SMME", "open": "11:00", "close": "22:30", "isOpen": true, "item": "Crispy Zinger Burger", "desc": "Buttermilk fried chicken fillet with lettuce and mayo", "cat": "Fast Food", "price": 460, "avail": true}, {"id": 8, "outletId": 3, "outlet": "SMME Grill & Burger", "loc": "SMME", "open": "11:00", "close": "22:30", "isOpen": true, "item": "Mixed Grill Platter", "desc": "Chicken seekh kabab, malai boti, and garlic naan", "cat": "Main Course", "price": 820, "avail": false}, {"id": 9, "outletId": 3, "outlet": "SMME Grill & Burger", "loc": "SMME", "open": "11:00", "close": "22:30", "isOpen": true, "item": "Masala Fries", "desc": "Golden potato fries dusted with chaat masala", "cat": "Snacks", "price": 170, "avail": true}, {"id": 10, "outletId": 4, "outlet": "NBS Bakehouse", "loc": "NBS", "open": "08:30", "close": "20:00", "isOpen": true, "item": "Fudge Chocolate Brownie", "desc": "Rich dark-chocolate brownie square", "cat": "Desserts", "price": 150, "avail": true}, {"id": 11, "outletId": 4, "outlet": "NBS Bakehouse", "loc": "NBS", "open": "08:30", "close": "20:00", "isOpen": true, "item": "Shredded Chicken Patty", "desc": "Flaky puff pastry filled with savoury chicken", "cat": "Snacks", "price": 130, "avail": true}, {"id": 12, "outletId": 4, "outlet": "NBS Bakehouse", "loc": "NBS", "open": "08:30", "close": "20:00", "isOpen": true, "item": "Iced Caramel Latte", "desc": "Chilled espresso and milk with caramel drizzle", "cat": "Beverages", "price": 260, "avail": true}], "orders": [{"id": 1, "cust": 1, "partner": 9, "item": 1, "qty": 1, "loc": "Razi Hostel", "notes": "Call at Razi main gate, room wing B", "mode": "STUDENT", "subtotal": 360, "fee": 50, "total": 410, "pay": "ONLINE", "payStatus": "PAID", "status": "DELIVERED"}, {"id": 2, "cust": 2, "partner": 11, "item": 2, "qty": 2, "loc": "SEECS", "notes": "Lab 4 corridor near vending machine", "mode": "STUDENT", "subtotal": 480, "fee": 50, "total": 530, "pay": "COD", "payStatus": "PAID", "status": "DELIVERED"}, {"id": 3, "cust": 3, "partner": 10, "item": 4, "qty": 1, "loc": "Rumi Hostel", "notes": "Wait near Rumi courtyard bench", "mode": "STUDENT", "subtotal": 210, "fee": 50, "total": 260, "pay": "ONLINE", "payStatus": "PAID", "status": "DELIVERED"}, {"id": 4, "cust": 4, "partner": 12, "item": 7, "qty": 1, "loc": "Central Library", "notes": "First-floor study tables near stairs", "mode": "STUDENT", "subtotal": 460, "fee": 50, "total": 510, "pay": "COD", "payStatus": "PAID", "status": "DELIVERED"}, {"id": 5, "cust": 5, "partner": 13, "item": 10, "qty": 3, "loc": "Razi Hostel", "notes": "Hand over to guard at Razi gate", "mode": "STUDENT", "subtotal": 450, "fee": 80, "total": 530, "pay": "ONLINE", "payStatus": "PAID", "status": "OUT_FOR_DELIVERY"}, {"id": 6, "cust": 3, "partner": 9, "item": 3, "qty": 2, "loc": "Razi Hostel", "notes": "Text when outside block 2", "mode": "STUDENT", "subtotal": 180, "fee": 50, "total": 230, "pay": "ONLINE", "payStatus": "PAID", "status": "PREPARING"}, {"id": 7, "cust": 7, "partner": null, "item": 5, "qty": 1, "loc": "Rumi Hostel", "notes": "Meet at Rumi gate please", "mode": "STUDENT", "subtotal": 180, "fee": 50, "total": 230, "pay": "ONLINE", "payStatus": "PENDING", "status": "PENDING_DELIVERY_MATCH"}, {"id": 8, "cust": 8, "partner": 11, "item": 2, "qty": 1, "loc": "SEECS", "notes": "Ground floor outside seminar room", "mode": "STUDENT", "subtotal": 240, "fee": 50, "total": 290, "pay": "COD", "payStatus": "PENDING", "status": "AWAITING_OUTLET"}, {"id": 9, "cust": 1, "partner": 12, "item": 9, "qty": 2, "loc": "Central Library", "notes": "Ground floor near book drop", "mode": "STUDENT", "subtotal": 340, "fee": 50, "total": 390, "pay": "COD", "payStatus": "PAID", "status": "DELIVERED"}, {"id": 10, "cust": 2, "partner": null, "item": 12, "qty": 1, "loc": "NICE", "notes": "Shuttle drop-off point at NICE", "mode": "SHUTTLE", "subtotal": 260, "fee": 50, "total": 310, "pay": "ONLINE", "payStatus": "PAID", "status": "AWAITING_OUTLET"}, {"id": 11, "cust": 5, "partner": 10, "item": 6, "qty": 2, "loc": "Rumi Hostel", "notes": "Call on arrival at hostel gate", "mode": "STUDENT", "subtotal": 320, "fee": 50, "total": 370, "pay": "ONLINE", "payStatus": "PAID", "status": "DELIVERED"}, {"id": 12, "cust": 6, "partner": null, "item": 1, "qty": 1, "loc": "SEECS", "notes": "No rider matched before lab ended", "mode": "STUDENT", "subtotal": 360, "fee": 50, "total": 410, "pay": "COD", "payStatus": "PENDING", "status": "CANCELLED"}, {"id": 13, "cust": 5, "partner": 9, "item": 1, "qty": 2, "loc": "Razi Hostel", "notes": "Room 114, call when outside", "mode": "STUDENT", "subtotal": 720, "fee": 50, "total": 770, "pay": "COD", "payStatus": "PAID", "status": "DELIVERED"}, {"id": 14, "cust": 4, "partner": 11, "item": 3, "qty": 2, "loc": "SEECS", "notes": "Outside SEECS canteen walkway", "mode": "STUDENT", "subtotal": 180, "fee": 50, "total": 230, "pay": "ONLINE", "payStatus": "PAID", "status": "DELIVERED"}]};
+const FEE = 50; // default delivery fee (Rs.)
+const $ = id => document.getElementById(id);
+const users = DATA.users, menu = DATA.menu;
+const custs = users.filter(u => u.role === 'CUSTOMER');
+const outlets = [...new Map(menu.map(m => [m.outletId, m])).values()];
+const userById = id => users.find(u => u.id === id);
+const menuById = id => menu.find(m => m.id === id);
+
+let saved = [];
+try { saved = JSON.parse(localStorage.getItem('nustpanda_orders') || '[]'); } catch(e) {}
+let nextId = Math.max(...DATA.orders.map(o => o.id), ...saved.map(o => o.id), 0) + 1;
+
+// dropdowns
+$('cust').innerHTML = custs.map(u => `<option value="${u.id}">${u.full_name || u.name} (${u.dept})</option>`).join('');
+$('outlet').innerHTML = outlets.map(o => `<option value="${o.outletId}">${o.outlet} – ${o.loc}</option>`).join('');
+const locs = [...new Set([...menu.map(m => m.loc), ...users.map(u => u.to).filter(Boolean), 'NICE', 'S3H', 'C4'])].sort();
+$('dest').innerHTML = locs.map(l => `<option>${l}</option>`).join('');
+function fillItems() {
+  const oid = +$('outlet').value;
+  $('item').innerHTML = menu.filter(m => m.outletId === oid)
+    .map(m => `<option value="${m.id}">${m.item} – Rs. ${m.price}${m.avail ? '' : ' (unavailable)'}</option>`).join('');
+}
+const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+
+function check() {
+  const item = menuById(+$('item').value), outlet = outlets.find(o => o.outletId === +$('outlet').value);
+  const dest = $('dest').value, t = $('time').value, cust = +$('cust').value, qty = Math.max(1, +$('qty').value || 1);
+  const problems = [];
+  if (!outlet.isOpen) problems.push(`${outlet.outlet} is closed.`);
+  else if (t && (mins(t) < mins(outlet.open) || mins(t) >= mins(outlet.close))) problems.push(`${outlet.outlet} is open ${outlet.open}–${outlet.close} only.`);
+  if (!item.avail) problems.push(`${item.item} is currently unavailable.`);
+
+  const rows = users.filter(u => u.role === 'DELIVERY_PARTNER').map(u => {
+    const fails = [];
+    if (!u.verified) fails.push('not verified');
+    if (!u.active) fails.push('inactive');
+    if (u.from_ !== outlet.loc) fails.push(`starts at ${u.from_}, not ${outlet.loc}`);
+    if (u.to !== dest) fails.push(`goes to ${u.to}, not ${dest}`);
+    if (t && (mins(t) < mins(u.availFrom) || mins(t) > mins(u.availUntil))) fails.push(`available ${u.availFrom}–${u.availUntil} only`);
+    if (u.id === cust) fails.push('is the customer');
+    return { u, fails };
+  });
+  const matches = rows.filter(r => !r.fails.length).map(r => r.u);
+  const total = qty * item.price + FEE;
+  return { item, outlet, dest, t, cust, qty, problems, rows, matches, total, ok: !problems.length && matches.length > 0 };
+}
+
+let current = null;
+function render() {
+  current = check();
+  const c = current, b = $('banner');
+  if (c.ok) {
+    b.className = 'banner ok';
+    b.innerHTML = `Delivery possible<small>${c.matches.length} student(s) travelling ${c.outlet.loc} → ${c.dest}. The outlet can accept this order.</small>`;
+  } else {
+    b.className = 'banner bad';
+    b.innerHTML = c.problems.length
+      ? `Cannot order<small>${c.problems.join(' ')}</small>`
+      : `No delivery available<small>No student is travelling ${c.outlet.loc} → ${c.dest} at this time. The outlet cannot accept this order.</small>`;
+  }
+  const ranked = [...c.rows].sort((a, z) => a.fails.length - z.fails.length).slice(0, 5);
+  $('partners').innerHTML = ranked.map(r => `<div class="partner"><div><b>${r.u.name}</b> <span class="why">(${r.u.dept}) ${r.u.from_} → ${r.u.to}, ${r.u.availFrom}–${r.u.availUntil}</span></div>
+    <div class="${r.fails.length ? 'fail' : ''}">${r.fails.length ? 'No: ' + r.fails.join(', ') : 'Match'}</div></div>`).join('');
+  $('bill').innerHTML = `<span>${c.qty} × ${c.item.item}</span><span>Rs. ${c.qty * c.item.price}</span><span>Delivery fee</span><span>Rs. ${FEE}</span><b>Total</b><b>Rs. ${c.total}</b>`;
+  $('place').disabled = !c.ok;
+}
+
+function place() {
+  const c = current; if (!c.ok) return;
+  const partner = c.matches[0];
+  const online = $('pay').value === 'ONLINE';
+  saved.push({ id: nextId++, cust: c.cust, partner: partner.id, item: c.item.id, qty: c.qty, loc: c.dest, notes: $('notes').value,
+    mode: 'STUDENT', subtotal: c.qty * c.item.price, fee: FEE, total: c.total, pay: $('pay').value,
+    payStatus: online ? 'PAID' : 'PENDING', status: 'AWAITING_OUTLET', isNew: true });
+  try { localStorage.setItem('nustpanda_orders', JSON.stringify(saved)); } catch(e) {}
+  $('notes').value = '';
+  renderOrders();
+  $('banner').className = 'banner ok';
+  $('banner').innerHTML = `Order sent to ${c.outlet.outlet}<small>${partner.name} was assigned as courier. Status: AWAITING_OUTLET.</small>`;
+}
+
+function renderOrders() {
+  const all = [...DATA.orders, ...saved];
+  $('orders').innerHTML = all.map(o => {
+    const cu = userById(o.cust), pa = o.partner ? userById(o.partner) : null, m = menuById(o.item);
+    return `<tr class="${o.isNew ? 'new' : ''}"><td>${o.id}</td><td>${cu ? cu.name : o.cust}</td><td>${m.item}</td><td>${o.qty}</td><td>${o.loc}</td>
+      <td>${pa ? pa.name : (o.mode === 'SHUTTLE' ? 'Shuttle' : '—')}</td><td>Rs. ${o.total}</td><td>${o.pay} / ${o.payStatus}</td>
+      <td><span class="pill ${o.status}">${o.status}</span></td></tr>`;
+  }).join('');
+}
+
+const demos = {
+  1: { cust: 'Zoya', outlet: 'C4 Cafeteria', dest: 'Razi Hostel', time: '13:00' },
+  2: { cust: 'Rayyan', outlet: 'SMME Grill & Burger', dest: 'NICE', time: '13:00' },
+  3: { cust: 'Khadija', outlet: 'C4 Cafeteria', dest: 'Rumi Hostel', time: '14:00' }
+};
+document.querySelectorAll('[data-demo]').forEach(btn => btn.onclick = () => {
+  const d = demos[btn.dataset.demo];
+  $('cust').value = users.find(u => u.name.startsWith(d.cust)).id;
+  $('outlet').value = menu.find(m => m.outlet === d.outlet).outletId; fillItems();
+  $('dest').value = d.dest; $('time').value = d.time; $('qty').value = 1; render();
+});
+['cust', 'item', 'dest', 'time', 'qty'].forEach(id => $(id).addEventListener('input', render));
+$('outlet').addEventListener('input', () => { fillItems(); render(); });
+$('place').onclick = place;
+$('reset').onclick = () => { saved = []; try { localStorage.removeItem('nustpanda_orders'); } catch(e) {} nextId = Math.max(...DATA.orders.map(o => o.id)) + 1; renderOrders(); render(); };
+
+fillItems(); render(); renderOrders();
+</script>
+</body>
+</html>
