@@ -1,0 +1,15 @@
+user_id,full_name,cms_id_placeholder,department,role,usual_route_from,usual_route_to,is_active
+U001,Areeba Khan,SYNTH-CMS-001,SEECS,Customer,,,True
+U002,Hamza Ali,SYNTH-CMS-002,SMME,Customer,,,True
+U003,Zoya Ahmed,SYNTH-CMS-003,NBS,Customer,,,True
+U004,Bilal Shah,SYNTH-CMS-004,SNS,Customer,,,True
+U005,Maham Noor,SYNTH-CMS-005,SEECS,Customer,,,True
+U006,Hassan Raza,SYNTH-CMS-006,S3H,Customer,,,True
+U007,Eman Tariq,SYNTH-CMS-007,SCME,Customer,,,True
+U008,Daniyal Malik,SYNTH-CMS-008,NICE,Customer,,,True
+U009,Usman Qureshi,SYNTH-CMS-009,SEECS,Delivery Partner,Library Road,SEECS,True
+U010,Hira Iqbal,SYNTH-CMS-010,SMME,Delivery Partner,C4,SMME,True
+U011,Saad Ahmed,SYNTH-CMS-011,NBS,Delivery Partner,NICE,NBS,True
+U012,Maryam Faisal,SYNTH-CMS-012,S3H,Delivery Partner,S3H,SEECS,True
+U013,Ali Hamza,SYNTH-CMS-013,SNS,Delivery Partner,C4,SNS,True
+U014,Noor Fatima,SYNTH-CMS-014,SCME,Delivery Partner,NICE,SCME,True
