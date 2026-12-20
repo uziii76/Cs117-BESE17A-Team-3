@@ -1,0 +1,13 @@
+menu_item_id,outlet_id,outlet_name,outlet_location,item_name,category,price_pkr,is_available
+O01,C4,C4 Food Court,C4,Biryani,Main Course,450,True
+O02,C4,C4 Food Court,C4,Chicken Pulao,Main Course,380,True
+O03,C4,C4 Food Court,C4,Zinger Burger,Fast Food,420,True
+O04,NICE,NICE Cafe,NICE,Chicken Shawarma,Fast Food,350,True
+O05,NICE,NICE Cafe,NICE,Club Sandwich,Snacks,400,True
+O06,NICE,NICE Cafe,NICE,French Fries,Snacks,220,True
+O07,S3H,S3H Canteen,S3H,Loaded Fries,Snacks,300,True
+O08,S3H,S3H Canteen,S3H,Chicken Roll,Fast Food,280,True
+O09,S3H,S3H Canteen,S3H,Tea,Beverages,100,True
+O10,Library Cafe,Library Cafe,Central Library,Pasta,Main Course,500,True
+O11,Library Cafe,Library Cafe,Central Library,Coffee,Beverages,250,True
+O12,Library Cafe,Library Cafe,Central Library,Brownie,Dessert,180,True
